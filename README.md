@@ -31,6 +31,14 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 
 ## Deploy on Vercel
 
+Website signups use the following server-side environment variables:
+
+- `GHL_CONTACTS_WRITE`: GoHighLevel private integration token for the Porter Real Estate location with `contacts.write` permission.
+- `RESEND_API_KEY`: Existing Resend API key for signup notifications.
+- `RESEND_FROM_EMAIL` (optional): Set to a verified Resend sender. Signup notifications default to `noreply@alerts.nocorealtor.com`.
+
+Email and CRM delivery failures are logged and do not prevent account creation.
+
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
