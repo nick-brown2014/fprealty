@@ -1,0 +1,148 @@
+@reference '../globals.css';
+
+.answer {
+  @apply -mt-5 rounded-sm border-l-4 border-primary bg-[#F8F6F2] p-6 sm:p-8;
+}
+
+.eyebrow {
+  @apply mb-3 block font-condensed text-sm font-bold tracking-[0.18em] text-primary uppercase;
+}
+
+[data-tone='dark'] .eyebrow {
+  @apply text-[#F48882];
+}
+
+.stats {
+  @apply mt-7 grid grid-cols-2 gap-3 lg:grid-cols-4;
+}
+
+.stat {
+  @apply rounded-sm border border-white/20 bg-white/10 p-4 text-white/85 sm:p-5;
+}
+
+.stat b {
+  @apply block font-condensed text-3xl text-white;
+}
+
+.note {
+  @apply mt-5 text-sm text-white/75;
+}
+
+.grid {
+  @apply mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3;
+}
+
+.card, .aside {
+  @apply rounded-sm border border-black/10 border-l-3 border-l-primary bg-white p-5 sm:p-6;
+}
+
+.aside p + a {
+  @apply mt-5;
+}
+
+.tag {
+  @apply mb-3 inline-block rounded-sm bg-[#F8F6F2] px-2.5 py-1 font-condensed text-sm font-bold tracking-wide text-primary uppercase;
+}
+
+.two {
+  @apply grid items-start gap-8 lg:gap-12;
+  @media (width >= 64rem) {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+.lede {
+  @apply max-w-3xl text-lg;
+}
+
+.list, .sources {
+  @apply list-disc space-y-2 pl-5 marker:text-primary;
+}
+
+.list {
+  @apply my-4;
+}
+
+.sources {
+  @apply text-sm text-black/75;
+}
+
+.steps {
+  @apply mt-7 grid gap-4 sm:grid-cols-2;
+  counter-reset: guide-step;
+}
+
+.step {
+  @apply relative rounded-sm border border-white/20 bg-white/10 p-5 pl-17 text-white/90;
+  counter-increment: guide-step;
+}
+
+.step::before {
+  @apply absolute top-5 left-5 grid size-8 place-items-center rounded-full bg-primary font-bold text-white;
+  content: counter(guide-step);
+}
+
+.quote {
+  @apply max-w-2xl font-serif italic;
+}
+
+.tableWrap {
+  @apply mt-6 overflow-x-auto rounded-sm border border-black/15 bg-white;
+}
+
+.table {
+  @apply w-full min-w-[32rem] border-collapse text-left text-[15px];
+}
+
+.table th {
+  @apply bg-foreground px-4 py-3 text-white;
+}
+
+.table td {
+  @apply border-t border-black/10 px-4 py-3 align-top;
+}
+
+.table td:first-child {
+  @apply font-bold;
+}
+
+.table tr:nth-child(even) {
+  @apply bg-black/3;
+}
+
+.tableNote {
+  @apply mt-3 text-sm text-black/70;
+}
+
+.check {
+  @apply my-4 space-y-3;
+}
+
+.check li {
+  @apply relative pl-6;
+}
+
+.check li::before {
+  @apply absolute left-0 font-bold text-primary;
+  content: '✓';
+}
+
+.related {
+  @apply mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4;
+}
+
+.related a {
+  @apply rounded-sm border border-black/15 bg-white p-4 font-bold hover:border-primary;
+}
+
+.related span {
+  @apply mt-1 block text-sm font-normal;
+}
+
+.callout {
+  @apply mt-5 rounded-sm border-l-3 border-primary bg-white p-5;
+}
+
+.fit {
+  @apply text-sm font-medium text-[#435C66];
+}

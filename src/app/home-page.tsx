@@ -315,8 +315,8 @@ export default function HomePage({ webinars }: { webinars: WebinarView[] }) {
           </div>
 
           {/* Webinars */}
-          {webinars.length > 0 && (
-          <div className='mt-16 w-full px-4 max-w-[900px] grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-8'>
+          {webinars.length > 0 ? (
+          <div id='webinars' className='mt-16 w-full px-4 max-w-[900px] scroll-mt-20 grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-8'>
             {webinars.map((webinar) => {
               const isPast = new Date(webinar.startsAt).getTime() < Date.now()
               const canSignUp = !isPast && webinar.signUpUrl
@@ -355,6 +355,10 @@ export default function HomePage({ webinars }: { webinars: WebinarView[] }) {
               )
             })}
           </div>
+          ) : (
+            <p id='webinars' className='mt-10 scroll-mt-20 px-4 text-center'>
+              No webinars are scheduled right now. <a href='tel:+19705108414' className='font-bold text-primary underline'>Call Fred</a> for help planning your next move.
+            </p>
           )}
         </div>
         <Footer />

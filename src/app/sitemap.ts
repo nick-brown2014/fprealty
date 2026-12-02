@@ -1,4 +1,14 @@
 import { MetadataRoute } from 'next'
+import { guideOrigin, sellerLandingPath } from '@/lib/guide-seo'
+
+const guidePaths = [
+  sellerLandingPath,
+  '/moving-to-fort-collins',
+  '/relocating-to-northern-colorado',
+  '/first-time-home-buyer-fort-collins',
+  '/sell-my-house-fort-collins',
+  '/fort-collins-home-values',
+]
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = process.env.NEXTAUTH_URL || 'https://nocorealtor.com'
@@ -22,12 +32,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: 'monthly',
       priority: 0.8,
     },
-    {
-      url: `${baseUrl}/selling`,
-      lastModified: new Date(),
-      changeFrequency: 'monthly',
+    ...guidePaths.map((path) => ({
+      url: `${guideOrigin}${path}`,
+      changeFrequency: 'monthly' as const,
       priority: 0.8,
-    },
+    })),
     {
       url: `${baseUrl}/home-valuation`,
       lastModified: new Date(),
