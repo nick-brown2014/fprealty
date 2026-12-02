@@ -317,9 +317,9 @@ const AdminPage = () => {
   return (
     <div className='min-h-screen bg-gray-50 p-8'>
       <div className='max-w-7xl mx-auto'>
-        <div className='flex justify-between items-center mb-8'>
+        <div className='flex flex-wrap justify-between items-center gap-4 mb-8'>
           <h1 className='text-3xl font-bold text-gray-900'>Admin Dashboard</h1>
-          <div className='flex gap-4'>
+          <div className='flex flex-wrap gap-4'>
             <button
               onClick={() => router.push('/admin/posts')}
               className='cursor-pointer bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700 transition'
@@ -331,6 +331,12 @@ const AdminPage = () => {
               className='cursor-pointer bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700 transition'
             >
               Manage Webinars
+            </button>
+            <button
+              onClick={() => router.push('/admin/youtube-videos')}
+              className='cursor-pointer bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700 transition'
+            >
+              Manage YouTube Videos
             </button>
             <button
               onClick={openCreateModal}

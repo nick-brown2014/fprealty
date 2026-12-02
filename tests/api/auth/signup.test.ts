@@ -1,9 +1,39 @@
-import { describe, it, expect } from 'vitest'
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { POST } from '@/app/api/auth/signup/route'
 import { prismaMock } from '../../setup'
-import { NextRequest } from 'next/server'
+import { after, NextRequest } from 'next/server'
+
+const { sendEmail } = vi.hoisted(() => ({ sendEmail: vi.fn() }))
+
+vi.mock('next/server', async (importOriginal) => ({
+  ...await importOriginal<typeof import('next/server')>(),
+  after: vi.fn()
+}))
+
+vi.mock('resend', () => ({
+  Resend: class {
+    emails = { send: sendEmail }
+  }
+}))
 
 describe('POST /api/auth/signup', () => {
+  const schedule = vi.mocked(after)
+  const fetchContact = vi.mocked(fetch)
+
+  beforeEach(() => {
+    schedule.mockReset()
+    sendEmail.mockReset().mockResolvedValue({ error: null })
+    fetchContact.mockReset().mockResolvedValue(new Response(null, { status: 201 }))
+    vi.stubEnv('RESEND_API_KEY', 'test-resend-key')
+    vi.stubEnv('RESEND_FROM_EMAIL', 'noreply@example.com')
+    vi.stubEnv('GHL_CONTACTS_WRITE', 'test-ghl-token')
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.restoreAllMocks()
+  })
+
   it('returns 400 when required fields are missing', async () => {
     const req = new NextRequest('http://localhost', {
       method: 'POST',
@@ -147,6 +177,7 @@ describe('POST /api/auth/signup', () => {
     expect(res.status).toBe(400)
     const data = await res.json()
     expect(data.error).toContain('email already exists')
+    expect(schedule).not.toHaveBeenCalled()
   })
 
   it('prevents duplicate phone number registration', async () => {
@@ -222,9 +253,42 @@ describe('POST /api/auth/signup', () => {
         })
       })
     )
+
+    expect(sendEmail).not.toHaveBeenCalled()
+    expect(fetchContact).not.toHaveBeenCalled()
+    expect(schedule).toHaveBeenCalledTimes(1)
+    const notify = schedule.mock.calls[0][0] as () => Promise<void>
+    await notify()
+    expect(sendEmail).toHaveBeenCalledWith({
+      from: 'noreply@example.com',
+      to: ['fred@nocorealtor.com'],
+      subject: 'New website signup - Porter Real Estate',
+      text: 'Name: John Doe\nEmail: test@test.com\nPhone: 1234567890'
+    })
+    expect(fetchContact).toHaveBeenCalledWith('https://services.leadconnectorhq.com/contacts/', expect.objectContaining({
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer test-ghl-token',
+        Version: '2021-07-28',
+        'Content-Type': 'application/json'
+      }
+    }))
+    expect(JSON.parse(fetchContact.mock.calls[0][1]?.body as string)).toEqual({
+      locationId: 'zGwqa9Oyk55imvfPlRzO',
+      firstName: 'John',
+      lastName: 'Doe',
+      email: 'test@test.com',
+      phone: '1234567890',
+      source: 'Website Signup',
+      tags: ['website signup']
+    })
   })
 
   it('defaults emailOptIn to false when not provided', async () => {
+    sendEmail.mockResolvedValue({ error: { name: 'validation_error' } })
+    fetchContact.mockResolvedValue(new Response(null, { status: 403 }))
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+
     prismaMock.user.findUnique.mockResolvedValue(null)
     prismaMock.user.findFirst.mockResolvedValue(null)
     prismaMock.user.create.mockResolvedValue({
@@ -261,5 +325,10 @@ describe('POST /api/auth/signup', () => {
         })
       })
     )
+
+    const notify = schedule.mock.calls[0][0] as () => Promise<void>
+    await expect(notify()).resolves.toBeUndefined()
+    expect(log).toHaveBeenCalledWith('Signup notification email failed:', expect.any(Error))
+    expect(log).toHaveBeenCalledWith('Signup GoHighLevel contact creation failed:', expect.any(Error))
   })
 })
