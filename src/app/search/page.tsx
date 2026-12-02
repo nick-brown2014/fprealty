@@ -198,7 +198,7 @@ const Search = () => {
   }, [searchQuery, mapBounds, minPrice, maxPrice, minBeds, minBaths, selectedPropertyTypes, includeLand, newConstructionOnly, selectedStatuses, mlsNumber, viewingFavorites, favorites, isLoadingSavedSearch])
 
   // Pass filters to the hook
-  const { listings, loading } = useMapDisplay(searchFilters)
+  const { listings, loading, total } = useMapDisplay(searchFilters)
   const priceDropdownRef = useRef<HTMLDivElement>(null)
 
   // Set shouldFitFavorites after viewingFavorites changes and listings update
@@ -771,7 +771,10 @@ const Search = () => {
             </div>
           )}
 
-          <div className={`flex flex-col md:flex-row w-[90vw] max-w-[1200px] mt-4 transition-opacity ${loading ? 'opacity-70' : 'opacity-100'}`}>
+          <p role='status' className='w-[90vw] max-w-[1200px] mt-4 min-h-5 text-sm text-gray-600'>
+            {!loading && total !== null && `${total.toLocaleString()} results in this area`}
+          </p>
+          <div className={`flex flex-col md:flex-row w-[90vw] max-w-[1200px] mt-2 mb-8 transition-opacity ${loading ? 'opacity-70' : 'opacity-100'}`}>
             <div className='w-full lg:w-[65%] h-[600px] relative'>
               <Map
                 key={`${mapCenter.lat}-${mapCenter.lng}`}
@@ -818,11 +821,6 @@ const Search = () => {
               {listings.map((listing) => <ListingTile key={listing.ListingKey} listing={listing} onInteraction={trackInteraction} /> )}
             </>)}
             </div>
-          </div>
-          <div className='mt-8 mb-4 text-center'>
-            <p className='text-sm text-gray-600'>
-              Showing {listings.length} {listings.length === 1 ? 'listing' : 'listings'}
-            </p>
           </div>
           <Footer />
         </div>

@@ -172,9 +172,25 @@ const defaultFilters: Filters = {
   ...FORT_COLLINS_BOUNDS,
 }
 
+const getStreetAddress = (listing: Listing): string => {
+  const parts = []
+  if (listing.StreetNumber) parts.push(listing.StreetNumber)
+  if (listing.StreetName) parts.push(listing.StreetName)
+  if (listing.StreetSuffix) parts.push(listing.StreetSuffix)
+  if (listing.UnitNumber) parts.push(`#${listing.UnitNumber}`)
+
+  if (parts.length > 0) {
+    return parts.join(' ')
+  }
+
+  // Fallback to unparsed address or city
+  return listing.UnparsedAddress || `${listing.City}, ${listing.StateOrProvince || 'CO'}`
+}
+
 const useMapDisplay = (searchFilters?: SearchFilters, userId?: string) => {
   const [loading, setLoading] = useState<boolean>(false)
   const [listings, setListings] = useState<Listing[]>([])
+  const [total, setTotal] = useState<number | null>(null)
   const [filters, setFilters] = useState<Filters>(defaultFilters)
   const [saveSearchState, setSaveSearchState] = useState<'idle' | 'saving' | 'saved'>('idle')
 
@@ -416,38 +432,32 @@ const useMapDisplay = (searchFilters?: SearchFilters, userId?: string) => {
   }, [searchFilters])
 
   useEffect(() => {
-    fetchListings()
-  }, [filters])
+    let active = true
+    setLoading(true)
 
-  const getStreetAddress = (listing: Listing): string => {
-    const parts = []
-    if (listing.StreetNumber) parts.push(listing.StreetNumber)
-    if (listing.StreetName) parts.push(listing.StreetName)
-    if (listing.StreetSuffix) parts.push(listing.StreetSuffix)
-    if (listing.UnitNumber) parts.push(`#${listing.UnitNumber}`)
+    const fetchListings = async () => {
+      try {
+        const response = await apiGet<ListingsResponse>('/listings', filters as Record<string, string | number | boolean>)
+        if (!active) return
 
-    if (parts.length > 0) {
-      return parts.join(' ')
+        setListings(response.bundle.map(listing => ({
+          ...listing,
+          streetAddress: getStreetAddress(listing)
+        })))
+        setTotal(response.total)
+      } catch (error) {
+        if (!active) return
+        console.error('Failed to fetch listings:', error)
+        setListings([])
+        setTotal(null)
+      } finally {
+        if (active) setLoading(false)
+      }
     }
 
-    // Fallback to unparsed address or city
-    return listing.UnparsedAddress || `${listing.City}, ${listing.StateOrProvince || 'CO'}`
-  }
-
-  const fetchListings = async () => {
-    setLoading(true)
-    const listingsRes: ListingsResponse = await apiGet('/listings', filters as Record<string, string | number | boolean>)
-
-    // Add streetAddress field to each listing
-    const listingsWithStreetAddress = listingsRes.bundle.map(listing => ({
-      ...listing,
-      streetAddress: getStreetAddress(listing)
-    }))
-
-    setListings(listingsWithStreetAddress)
-
-    setLoading(false)
-  }
+    fetchListings()
+    return () => { active = false }
+  }, [filters])
 
   const saveSearch = async () => {
     if (!userId || saveSearchState !== 'idle') return
@@ -539,6 +549,7 @@ const useMapDisplay = (searchFilters?: SearchFilters, userId?: string) => {
   return {
     loading,
     listings,
+    total,
     filters,
     setFilters,
     saveSearch,
