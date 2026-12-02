@@ -294,6 +294,11 @@ model Webinar {
   @@index([startsAt])
 }
 
+model HomeYouTubeVideos {
+  id       String   @id
+  videoIds String[]
+}
+
 model SyncState {
   id                        String    @id @default("mls-grid-sync")
   lastSyncTimestamp         DateTime?
