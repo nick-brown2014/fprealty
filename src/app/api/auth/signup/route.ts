@@ -1,6 +1,57 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { after, NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import bcrypt from 'bcryptjs'
+import { Resend } from 'resend'
+
+type SignupContact = {
+  firstName: string
+  lastName: string
+  email: string
+  phoneNumber: string
+}
+
+const GHL_LOCATION_ID = 'zGwqa9Oyk55imvfPlRzO'
+
+async function sendSignupEmail({ firstName, lastName, email, phoneNumber }: SignupContact) {
+  const apiKey = process.env.RESEND_API_KEY
+  if (!apiKey) throw new Error('RESEND_API_KEY not configured')
+
+  const resend = new Resend(apiKey)
+  const { error } = await resend.emails.send({
+    from: process.env.RESEND_FROM_EMAIL || 'Fred Porter Real Estate <noreply@alerts.nocorealtor.com>',
+    to: ['fred@nocorealtor.com'],
+    subject: 'New website signup - Porter Real Estate',
+    text: `Name: ${firstName} ${lastName}\nEmail: ${email}\nPhone: ${phoneNumber}`
+  })
+
+  if (error) throw new Error(error.name)
+}
+
+async function createSignupContact({ firstName, lastName, email, phoneNumber }: SignupContact) {
+  const token = process.env.GHL_CONTACTS_WRITE
+  if (!token) throw new Error('GHL_CONTACTS_WRITE not configured')
+
+  const response = await fetch('https://services.leadconnectorhq.com/contacts/', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Version: '2021-07-28',
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      locationId: GHL_LOCATION_ID,
+      firstName,
+      lastName,
+      email,
+      phone: phoneNumber,
+      source: 'Website Signup',
+      tags: ['website signup']
+    }),
+    signal: AbortSignal.timeout(10_000)
+  })
+
+  if (!response.ok) throw new Error(`HTTP ${response.status}`)
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -103,6 +154,19 @@ export async function POST(request: NextRequest) {
         phoneNumber: true,
         emailOptIn: true,
         createdAt: true
+      }
+    })
+
+    after(async () => {
+      const [notification, contact] = await Promise.allSettled([
+        sendSignupEmail(user),
+        createSignupContact(user)
+      ])
+      if (notification.status === 'rejected') {
+        console.error('Signup notification email failed:', notification.reason)
+      }
+      if (contact.status === 'rejected') {
+        console.error('Signup GoHighLevel contact creation failed:', contact.reason)
       }
     })
 
