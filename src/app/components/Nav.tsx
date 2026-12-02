@@ -4,7 +4,44 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
-const Nav = ({ alwaysSolid = false }: { alwaysSolid?: boolean }) => {
+type NavLink = { label: string; href: string; external?: boolean }
+type NavGroup = { label: string; links: NavLink[] }
+
+const items: (NavLink | NavGroup)[] = [
+  { label: 'Search', href: '/search' },
+  {
+    label: 'Buy',
+    links: [
+      { label: 'Buying a Home', href: '/buying' },
+      { label: 'New Construction', href: 'https://www.showingnew.com/nocorealtor', external: true },
+    ],
+  },
+  {
+    label: 'Sell',
+    links: [
+      { label: 'Sell Your Home', href: '/selling' },
+      { label: 'Home Valuation', href: '/home-valuation' },
+    ],
+  },
+  {
+    label: 'Market',
+    links: [
+      { label: 'Sell Your Northern Colorado Home', href: '/sell-your-northern-colorado-home' },
+      { label: 'Moving to Fort Collins', href: '/moving-to-fort-collins' },
+      { label: 'Relocating to Northern Colorado', href: '/relocating-to-northern-colorado' },
+      { label: 'First-Time Home Buyer in Fort Collins', href: '/first-time-home-buyer-fort-collins' },
+      { label: 'Sell My House in Fort Collins', href: '/sell-my-house-fort-collins' },
+      { label: 'Fort Collins Home Values', href: '/fort-collins-home-values' },
+      { label: 'Calculator', href: '/mortgage-calculator' },
+    ],
+  },
+  { label: 'Blog', href: '/blog' },
+  { label: 'About', href: '/about' },
+]
+
+const contactPhone = { label: '(970) 510-8414', href: 'tel:+19705108414' }
+
+const Nav = ({ alwaysSolid = false, hideOnScroll = true }: { alwaysSolid?: boolean; hideOnScroll?: boolean }) => {
   const pathname = usePathname()
   const [navVisible, setNavVisible] = useState(true)
   const [lastScrollY, setLastScrollY] = useState(0)
@@ -12,10 +49,20 @@ const Nav = ({ alwaysSolid = false }: { alwaysSolid?: boolean }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   const isScrolled = alwaysSolid || scrolledPastTop
+  const navText = isScrolled ? 'text-black' : 'text-white'
+  const mobileNavText = mobileMenuOpen ? 'text-black' : navText
 
   const isActive = (path: string) => pathname === path || pathname.startsWith(path + '/')
+  const itemActive = (item: NavLink | NavGroup) => 'links' in item
+    ? item.links.some(link => isActive(link.href))
+    : isActive(item.href)
+
+  const itemClass = (item: NavLink | NavGroup, textColor: string) =>
+    `hover:text-primary transition uppercase tracking-wide text-sm ${itemActive(item) ? 'text-primary' : textColor}`
 
   useEffect(() => {
+    if (!hideOnScroll) return
+
     const handleScroll = () => {
       const currentScrollY = window.scrollY
 
@@ -40,191 +87,132 @@ const Nav = ({ alwaysSolid = false }: { alwaysSolid?: boolean }) => {
     return () => {
       window.removeEventListener('scroll', handleScroll)
     }
-  }, [lastScrollY])
+  }, [hideOnScroll, lastScrollY])
 
   return (
     <nav
       className={`font-body fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
         navVisible ? 'translate-y-0' : '-translate-y-full'
-      } ${isScrolled ? 'bg-white shadow-lg' : 'bg-transparent'}`}
+      } ${isScrolled ? 'bg-white shadow-lg' : mobileMenuOpen ? 'bg-white shadow-lg lg:bg-transparent lg:shadow-none' : 'bg-transparent'}`}
     >
       <div className={`${isScrolled ? '' : 'backdrop-blur-sm'}`}>
         <div className='max-w-7xl mx-auto px-6 py-4'>
-          <div className='flex justify-between items-center'>
-            {/* Logo */}
+          <div className='flex justify-between items-center gap-4'>
             <Link
               href='/'
               className={`text-xl font-bold tracking-wide hover:text-primary transition ${
-                isScrolled ? 'text-black' : 'text-white'
+                mobileMenuOpen ? `text-black ${isScrolled ? '' : 'lg:text-white'}` : navText
               }`}
+              onClick={() => setMobileMenuOpen(false)}
             >
               PORTER REAL ESTATE
             </Link>
 
-            {/* Navigation Links */}
-            <div className='hidden lg:flex items-center gap-8'>
-              <Link
-                href='/search'
-                className={`hover:text-primary transition uppercase tracking-wide text-sm ${
-                  isActive('/search') ? 'text-primary' : isScrolled ? 'text-black' : 'text-white'
-                }`}
-              >
-                Search
-              </Link>
-              <Link
-                href='/buying'
-                className={`hover:text-primary transition uppercase tracking-wide text-sm ${
-                  isActive('/buying') ? 'text-primary' : isScrolled ? 'text-black' : 'text-white'
-                }`}
-              >
-                Buy
-              </Link>
-              
-              <div className='relative group'>
-                <button
-                  type='button'
-                  className={`hover:text-primary transition uppercase tracking-wide text-sm ${
-                    isActive('/selling') || isActive('/home-valuation') ? 'text-primary' : isScrolled ? 'text-black' : 'text-white'
-                  }`}
-                >
-                  Sell
-                </button>
-                <div className='absolute left-1/2 top-full hidden -translate-x-1/2 pt-3 group-hover:block group-focus-within:block'>
-                  <div className='w-48 rounded bg-white p-2 shadow-lg'>
-                    <Link href='/selling' className='block px-3 py-2 text-sm text-black hover:bg-black/5 hover:text-primary'>Sell Your Home</Link>
-                    <Link href='/home-valuation' className='block px-3 py-2 text-sm text-black hover:bg-black/5 hover:text-primary'>Home Valuation</Link>
+            <div className='flex items-center gap-4 lg:gap-8'>
+              <div className='hidden lg:flex items-center gap-8'>
+                {items.map(item => 'links' in item ? (
+                  <div key={item.label} className='relative group'>
+                    <button type='button' className={itemClass(item, navText)}>
+                      {item.label}
+                      {item.label !== 'Sell' && <span aria-hidden='true' className='ml-1 inline-block size-1.5 -translate-y-0.5 rotate-45 border-r border-b' />}
+                    </button>
+                    <div className='absolute left-1/2 top-full hidden -translate-x-1/2 pt-3 group-hover:block group-focus-within:block'>
+                      <div className={`${item.label === 'Market' ? 'w-72' : 'w-48'} rounded bg-white p-2 shadow-lg`}>
+                        {item.links.map(link => (
+                          <Link
+                            key={link.href}
+                            href={link.href}
+                            target={link.external ? '_blank' : undefined}
+                            className={`block px-3 py-2 text-sm hover:bg-black/5 hover:text-primary ${isActive(link.href) ? 'text-primary' : 'text-black'}`}
+                          >
+                            {link.label}
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
-              <Link
-                target='_blank'
-                href='https://www.showingnew.com/nocorealtor'
-                className={`hover:text-primary transition uppercase tracking-wide text-sm ${
-                  isScrolled ? 'text-black' : 'text-white' }`}
-              >
-                New Construction
-              </Link>
-              <Link
-                href='/mortgage-calculator'
-                className={`hover:text-primary transition uppercase tracking-wide text-sm ${
-                  isActive('/mortgage-calculator') ? 'text-primary' : isScrolled ? 'text-black' : 'text-white'
-                }`}
-              >
-                Calculator
-              </Link>
-              <Link
-                href='/blog'
-                className={`hover:text-primary transition uppercase tracking-wide text-sm ${
-                  isActive('/blog') ? 'text-primary' : isScrolled ? 'text-black' : 'text-white'
-                }`}
-              >
-                Blog
-              </Link>
-              <Link
-                href='/about'
-                className={`hover:text-primary transition uppercase tracking-wide text-sm ${
-                  isActive('/about') ? 'text-primary' : isScrolled ? 'text-black' : 'text-white'
-                }`}
-              >
-                About
-              </Link>
-            </div>
-
-            {/* Mobile Menu Button */}
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className={`lg:hidden ${isScrolled ? 'text-black' : 'text-white'}`}
-            >
-              <svg className='w-6 h-6' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-                {mobileMenuOpen ? (
-                  <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M6 18L18 6M6 6l12 12' />
                 ) : (
-                  <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M4 6h16M4 12h16M4 18h16' />
-                )}
-              </svg>
-            </button>
+                  <Link key={item.href} href={item.href} className={itemClass(item, navText)}>
+                    {item.label}
+                  </Link>
+                ))}
+              </div>
+
+              <div className='relative group'>
+                <a
+                  href={contactPhone.href}
+                  className='block rounded bg-primary px-3 py-2 text-sm font-semibold uppercase tracking-wide text-background transition hover:bg-primary/90 lg:px-4'
+                >
+                  Contact
+                </a>
+                <span className='absolute right-0 top-full hidden whitespace-nowrap pt-3 text-sm group-hover:block group-focus-within:block'>
+                  <span className='block rounded bg-white px-3 py-2 text-black shadow-lg'>{contactPhone.label}</span>
+                </span>
+              </div>
+
+              <button
+                type='button'
+                aria-label='Toggle navigation'
+                aria-expanded={mobileMenuOpen}
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                className={`lg:hidden ${mobileNavText}`}
+              >
+                <svg className='w-6 h-6' fill='none' stroke='currentColor' viewBox='0 0 24 24' aria-hidden='true'>
+                  {mobileMenuOpen ? (
+                    <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M6 18L18 6M6 6l12 12' />
+                  ) : (
+                    <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M4 6h16M4 12h16M4 18h16' />
+                  )}
+                </svg>
+              </button>
+            </div>
           </div>
 
-          {/* Mobile Menu Dropdown */}
           {mobileMenuOpen && (
-            <div className='lg:hidden mt-4 pb-4'>
+            <div className='lg:hidden mt-4 pb-4 max-h-[calc(100dvh-6rem)] overflow-y-auto'>
               <div className='flex flex-col gap-4'>
-                <Link
-                  href='/search'
-                  className={`hover:text-primary transition uppercase tracking-wide text-sm ${
-                    isActive('/search') ? 'text-primary' : isScrolled ? 'text-black' : 'text-white'
-                  }`}
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  Search
-                </Link>
-                <Link
-                  href='/buying'
-                  className={`hover:text-primary transition uppercase tracking-wide text-sm ${
-                    isActive('/buying') ? 'text-primary' : isScrolled ? 'text-black' : 'text-white'
-                  }`}
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  Buy
-                </Link>
-                <div className={`uppercase tracking-wide text-sm ${
-                  isActive('/selling') || isActive('/home-valuation') ? 'text-primary' : isScrolled ? 'text-black' : 'text-white'
-                }`}>
-                  <div>Sell</div>
-                  <div className='flex flex-col gap-3 pl-4 pt-3 normal-case tracking-normal'>
+                {items.map(item => {
+                  if ('links' in item) {
+                    const links = (
+                      <div className='flex flex-col gap-3 pl-4 pt-3 normal-case tracking-normal'>
+                        {item.links.map(link => (
+                          <Link
+                            key={link.href}
+                            href={link.href}
+                            target={link.external ? '_blank' : undefined}
+                            className={`hover:text-primary transition text-sm ${isActive(link.href) ? 'text-primary' : mobileNavText}`}
+                            onClick={() => setMobileMenuOpen(false)}
+                          >
+                            {link.label}
+                          </Link>
+                        ))}
+                      </div>
+                    )
+
+                    return item.label === 'Sell' ? (
+                      <div key={item.label}>
+                        <div className={itemClass(item, mobileNavText)}>{item.label}</div>
+                        {links}
+                      </div>
+                    ) : (
+                      <details key={item.label}>
+                        <summary className={`cursor-pointer ${itemClass(item, mobileNavText)}`}>{item.label}</summary>
+                        {links}
+                      </details>
+                    )
+                  }
+
+                  return (
                     <Link
-                      href='/selling'
-                      className={`hover:text-primary transition text-sm ${isActive('/selling') ? 'text-primary' : ''}`}
+                      key={item.href}
+                      href={item.href}
+                      className={itemClass(item, mobileNavText)}
                       onClick={() => setMobileMenuOpen(false)}
                     >
-                      Sell Your Home
+                      {item.label}
                     </Link>
-                    <Link
-                      href='/home-valuation'
-                      className={`hover:text-primary transition text-sm ${isActive('/home-valuation') ? 'text-primary' : ''}`}
-                      onClick={() => setMobileMenuOpen(false)}
-                    >
-                      Home Valuation
-                    </Link>
-                  </div>
-                </div>
-                <Link
-                  target='_blank'
-                  href='https://www.showingnew.com/nocorealtor '
-                  className={`hover:text-primary transition uppercase tracking-wide text-sm ${
-                    isScrolled ? 'text-black' : 'text-white'
-                  }`}
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  New Construction
-                </Link>
-                <Link
-                  href='/mortgage-calculator'
-                  className={`hover:text-primary transition uppercase tracking-wide text-sm ${
-                    isActive('/mortgage-calculator') ? 'text-primary' : isScrolled ? 'text-black' : 'text-white'
-                  }`}
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  Calculator
-                </Link>
-                <Link
-                  href='/blog'
-                  className={`hover:text-primary transition uppercase tracking-wide text-sm ${
-                    isActive('/blog') ? 'text-primary' : isScrolled ? 'text-black' : 'text-white'
-                  }`}
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  Blog
-                </Link>
-                <Link
-                  href='/about'
-                  className={`hover:text-primary transition uppercase tracking-wide text-sm ${
-                    isActive('/about') ? 'text-primary' : isScrolled ? 'text-black' : 'text-white'
-                  }`}
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  About
-                </Link>
+                  )
+                })}
               </div>
             </div>
           )}
