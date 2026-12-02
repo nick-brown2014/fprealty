@@ -40,7 +40,7 @@ const reviews: ReviewProps[] = [
   },
 ]
 
-export default function HomePage({ webinars }: { webinars: WebinarView[] }) {
+export default function HomePage({ webinars, youtubeVideoIds }: { webinars: WebinarView[]; youtubeVideoIds: string[] }) {
   const router = useRouter()
   const [parallaxOffset, setParallaxOffset] = useState(0)
   const [currentReview, setCurrentReview] = useState(0)
@@ -288,31 +288,34 @@ export default function HomePage({ webinars }: { webinars: WebinarView[] }) {
 
       <div className='relative z-20 bg-white'>
         <div className='max-w-9xl mx-auto py-16 lg:py-12 flex flex-col items-center'>
-          <h2 className='text-3xl lg:text-5xl tracking-wide'>
-            The Latest on NoCo Living
-          </h2>
-          <a href='https://www.youtube.com/@porterrealestate' target='_blank' className='text-lg lg:text-xl tracking-wide text-primary mt-2'>
-            Subscribe
-          </a>
-          <p className='tracking-wide mt-4 text-center px-12 max-w-6xl'>
-            Follow us to stay up to date with the latest tips and trends on NoCo housing and lifestyle
-          </p>
+          {youtubeVideoIds.length > 0 && (
+            <>
+              <h2 className='text-3xl lg:text-5xl tracking-wide'>
+                The Latest on NoCo Living
+              </h2>
+              <a href='https://www.youtube.com/@porterrealestate' target='_blank' className='text-lg lg:text-xl tracking-wide text-primary mt-2'>
+                Subscribe
+              </a>
+              <p className='tracking-wide mt-4 text-center px-12 max-w-6xl'>
+                Follow us to stay up to date with the latest tips and trends on NoCo housing and lifestyle
+              </p>
 
-          <div className='mt-8 w-full lg:flex flex-row gap-8 z-10 hidden px-4 max-w-[1400px]'>
-            <iframe width='450' height='235' src='https://www.youtube.com/embed/VYysxfzgMx0?si=ySI3GUTlvBeLOieG' title='YouTube video player' allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share' referrerPolicy='strict-origin-when-cross-origin' allowFullScreen></iframe>
-            <iframe width='450' height='235' src='https://www.youtube.com/embed/N2g1gFCXq1g?si=5Olg6ebPQNLKE14c' title='YouTube video player' allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share' referrerPolicy='strict-origin-when-cross-origin' allowFullScreen></iframe>
-            <iframe width='450' height='235' src='https://www.youtube.com/embed/_gYoP3U2hFE?si=eF12D5W9AmOxsdI8' title='YouTube video player' allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share' referrerPolicy='strict-origin-when-cross-origin' allowFullScreen></iframe>
-          </div>
-          <div className='mt-8 w-full hidden md:flex flex-col gap-8 lg:hidden items-center'>
-            <iframe width='450' height='300' src='https://www.youtube.com/embed/VYysxfzgMx0?si=ySI3GUTlvBeLOieG' title='YouTube video player' allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share' referrerPolicy='strict-origin-when-cross-origin' allowFullScreen></iframe>
-            <iframe width='450' height='300' src='https://www.youtube.com/embed/N2g1gFCXq1g?si=5Olg6ebPQNLKE14c' title='YouTube video player' allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share' referrerPolicy='strict-origin-when-cross-origin' allowFullScreen></iframe>
-            <iframe width='450' height='300' src='https://www.youtube.com/embed/_gYoP3U2hFE?si=eF12D5W9AmOxsdI8' title='YouTube video player' allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share' referrerPolicy='strict-origin-when-cross-origin' allowFullScreen></iframe>
-          </div>
-          <div className='mt-8 w-full flex flex-col gap-8 md:hidden items-center'>
-            <iframe width='300' height='200' src='https://www.youtube.com/embed/VYysxfzgMx0?si=ySI3GUTlvBeLOieG' title='YouTube video player' allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share' referrerPolicy='strict-origin-when-cross-origin' allowFullScreen></iframe>
-            <iframe width='300' height='200' src='https://www.youtube.com/embed/N2g1gFCXq1g?si=5Olg6ebPQNLKE14c' title='YouTube video player' allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share' referrerPolicy='strict-origin-when-cross-origin' allowFullScreen></iframe>
-            <iframe width='300' height='200' src='https://www.youtube.com/embed/_gYoP3U2hFE?si=eF12D5W9AmOxsdI8' title='YouTube video player' allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share' referrerPolicy='strict-origin-when-cross-origin' allowFullScreen></iframe>
-          </div>
+              <div className='mt-8 w-full max-w-[1400px] grid lg:grid-cols-3 justify-items-center gap-8 px-4'>
+                {youtubeVideoIds.map((id, index) => (
+                  <iframe
+                    key={id}
+                    className='w-full max-w-[300px] h-[200px] md:max-w-[450px] md:h-[300px] lg:h-[235px]'
+                    src={`https://www.youtube.com/embed/${id}`}
+                    title={`YouTube video ${index + 1}`}
+                    loading='lazy'
+                    allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share'
+                    referrerPolicy='strict-origin-when-cross-origin'
+                    allowFullScreen
+                  />
+                ))}
+              </div>
+            </>
+          )}
 
           {/* Webinars */}
           {webinars.length > 0 ? (
