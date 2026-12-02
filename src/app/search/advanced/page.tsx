@@ -342,7 +342,7 @@ const AdvancedSearch = () => {
   }, [searchQuery, mapBounds, minPrice, maxPrice, minBeds, minBaths, selectedPropertyTypes, includeLand, newConstructionOnly, selectedStatuses, mlsNumber, viewingFavorites, favorites, minSqft, maxSqft, minLotSize, maxLotSize, minYearBuilt, maxYearBuilt, minStories, maxStories, minGarageSpaces, hasPool, hasAC, hasBasement, isWaterfront, hasFireplace, isSeniorCommunity, maxHoaFee, hasSpa, isHorseProperty, hasGarage, hasAttachedGarage, hasHeating, minDaysOnMarket, maxDaysOnMarket, minTaxAmount, maxTaxAmount, minCoveredSpaces, hasVirtualTour, isGreenEnergy, selectedView, selectedFlooring, selectedAppliances, selectedHeatingType, selectedArchitecturalStyle, selectedFencing, selectedPatioFeatures, schoolDistrict])
 
   // Pass filters to the hook
-  const { listings, loading } = useMapDisplay(searchFilters)
+  const { listings, loading, total } = useMapDisplay(searchFilters)
 
   // Set shouldFitFavorites after viewingFavorites changes and listings update
   useEffect(() => {
@@ -1269,7 +1269,10 @@ const AdvancedSearch = () => {
           )}
 
           {/* Map and Listings - Full Width Below Filters */}
-          <div className={`w-[95vw] max-w-[1600px] mt-4 transition-opacity ${loading ? 'opacity-70' : 'opacity-100'}`}>
+          <p role='status' className='w-[95vw] max-w-[1600px] mt-4 min-h-5 text-sm text-gray-600'>
+            {!loading && total !== null && `${total.toLocaleString()} results in this area`}
+          </p>
+          <div className={`w-[95vw] max-w-[1600px] mt-2 mb-8 transition-opacity ${loading ? 'opacity-70' : 'opacity-100'}`}>
             <div className='flex flex-col lg:flex-row gap-4'>
               {/* Map */}
               <div className='w-full lg:w-[60%] h-[500px] lg:h-[600px] relative rounded-lg overflow-hidden border border-gray-200'>
@@ -1322,11 +1325,6 @@ const AdvancedSearch = () => {
             </div>
           </div>
 
-          <div className='mt-8 mb-4 text-center'>
-            <p className='text-sm text-gray-600'>
-              Showing {listings.length} {listings.length === 1 ? 'listing' : 'listings'}
-            </p>
-          </div>
           <Footer />
         </div>
       </APIProvider>

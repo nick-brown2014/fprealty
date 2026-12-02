@@ -205,18 +205,21 @@ export async function GET(request: NextRequest) {
       where.highSchoolDistrict = { contains: schoolDistrict, mode: 'insensitive' }
     }
 
-    const listings = await prisma.listing.findMany({
-      where,
-      take: limit,
-      skip: offset,
-      orderBy: { listPrice: 'desc' },
-    })
+    const [listings, total] = await Promise.all([
+      prisma.listing.findMany({
+        where,
+        take: limit,
+        skip: offset,
+        orderBy: { listPrice: 'desc' },
+      }),
+      prisma.listing.count({ where }),
+    ])
 
     const bundle = listings.map(transformListing)
 
     return NextResponse.json({
       success: true,
-      total: bundle.length,
+      total,
       bundle,
     })
   } catch (error) {

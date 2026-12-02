@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { renderHook, waitFor } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import useMapDisplay, { SearchFilters, Listing } from './useMapDisplay'
 
 // Mock the apiGet function
@@ -86,6 +86,37 @@ describe('useMapDisplay Hook', () => {
       await waitFor(() => {
         expect(result.current.listings[0].streetAddress).toBe('123 Main St')
       })
+    })
+
+    it('should keep the latest filtered total even if an earlier search finishes later', async () => {
+      let finishEarlierSearch!: (response: ReturnType<typeof createMockResponse>) => void
+      const earlierResponse = new Promise<ReturnType<typeof createMockResponse>>(resolve => {
+        finishEarlierSearch = resolve
+      })
+      const earlierFilters: SearchFilters = { minBeds: 2 }
+      const latestFilters: SearchFilters = { minBeds: 5 }
+      mockApiGet.mockImplementation((_endpoint, filters) => {
+        return filters?.['BedroomsTotal.gte'] === 5
+          ? Promise.resolve({ ...createMockResponse(), total: 125 })
+          : earlierResponse
+      })
+
+      const { result, rerender } = renderHook(({ filters }) => useMapDisplay(filters), {
+        initialProps: { filters: earlierFilters },
+      })
+      await waitFor(() => expect(mockApiGet).toHaveBeenCalledWith('/listings', expect.objectContaining({
+        'BedroomsTotal.gte': 2,
+      })))
+      rerender({ filters: latestFilters })
+      await waitFor(() => {
+        expect(result.current.loading).toBe(false)
+        expect(result.current.total).toBe(125)
+        expect(result.current.listings).toHaveLength(1)
+      })
+
+      await act(async () => finishEarlierSearch(createMockResponse([])))
+      expect(result.current.total).toBe(125)
+      expect(result.current.listings).toHaveLength(1)
     })
   })
 
