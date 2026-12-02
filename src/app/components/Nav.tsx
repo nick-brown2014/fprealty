@@ -32,7 +32,7 @@ const items: (NavLink | NavGroup)[] = [
       { label: 'First-Time Home Buyer in Fort Collins', href: '/first-time-home-buyer-fort-collins' },
       { label: 'Sell My House in Fort Collins', href: '/sell-my-house-fort-collins' },
       { label: 'Fort Collins Home Values', href: '/fort-collins-home-values' },
-      { label: 'Calculator', href: '/mortgage-calculator' },
+      { label: 'Mortgage Calculator', href: '/mortgage-calculator' },
     ],
   },
   { label: 'Blog', href: '/blog' },
@@ -138,17 +138,16 @@ const Nav = ({ alwaysSolid = false, hideOnScroll = true }: { alwaysSolid?: boole
                 ))}
               </div>
 
-              <div className='relative group'>
-                <a
-                  href={contactPhone.href}
-                  className='block rounded bg-primary px-3 py-2 text-sm font-semibold uppercase tracking-wide text-background transition hover:bg-primary/90 lg:px-4'
-                >
-                  Contact
-                </a>
-                <span className='absolute right-0 top-full hidden whitespace-nowrap pt-3 text-sm group-hover:block group-focus-within:block'>
-                  <span className='block rounded bg-white px-3 py-2 text-black shadow-lg'>{contactPhone.label}</span>
+              <a
+                href={contactPhone.href}
+                aria-label={`Contact ${contactPhone.label}`}
+                className='group grid whitespace-nowrap rounded bg-primary px-3 py-2 text-center text-sm font-semibold uppercase tracking-wide text-background transition hover:bg-primary/90 lg:px-4'
+              >
+                <span className='col-start-1 row-start-1 hidden transition-opacity lg:block lg:group-hover:opacity-0 lg:group-focus-visible:opacity-0'>Contact</span>
+                <span className='col-start-1 row-start-1 transition-opacity lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-visible:opacity-100'>
+                  {contactPhone.label}
                 </span>
-              </div>
+              </a>
 
               <button
                 type='button'
