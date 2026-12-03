@@ -7,6 +7,7 @@ import SavedSearchesModal from "../components/SavedSearchesModal"
 import { useAuth } from '@/contexts/AuthContext'
 import { APIProvider, Map, useMap } from '@vis.gl/react-google-maps'
 import useMapDisplay, { Listing } from '../hooks/useMapDisplay'
+import useSearchGate from '../hooks/useSearchGate'
 import ListingMarker from '../components/map/ListingMarker'
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react'
 import ListingTile from "../components/map/ListingTile"
@@ -63,14 +64,11 @@ const SavedSearchBoundsHandler = ({ bounds, onBoundsApplied }: { bounds: google.
   return null
 }
 
-const SIGNUP_PROMPT_THRESHOLD = 3
-
 const Search = () => {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { user, signOut, saveSearch, saveSearchState, favorites, savedSearches } = useAuth()
-  const interactionCount = useRef(0)
-  const [signupPromptShown, setSignupPromptShown] = useState(false)
+  const { user, isLoading, signOut, saveSearch, saveSearchState, favorites, savedSearches } = useAuth()
+  const searchGate = useSearchGate(!!user)
   const [searchQuery, setSearchQuery] = useState(() => searchParams.get('location') || '')
   const [mapBounds, setMapBounds] = useState<google.maps.LatLngBounds | null>(null)
   const [pendingMapBounds, setPendingMapBounds] = useState<google.maps.LatLngBounds | null>(null)
@@ -108,22 +106,17 @@ const Search = () => {
   const [initialLocationParam] = useState(() => searchParams.get('location'))
   const [initialSavedSearchParam] = useState(() => searchParams.get('saved'))
   const [hasLoadedSavedSearch, setHasLoadedSavedSearch] = useState(false)
-  const [isLoadingSavedSearch, setIsLoadingSavedSearch] = useState(() => !!searchParams.get('saved') || !!searchParams.get('location'))
-
-  const trackInteraction = useCallback(() => {
-    if (user || signupPromptShown) return
-    if (typeof window !== 'undefined' && sessionStorage.getItem('signup-prompt-dismissed')) return
-    interactionCount.current += 1
-    if (interactionCount.current >= SIGNUP_PROMPT_THRESHOLD) {
-      setAuthModalOpen(true)
-      setSignupPromptShown(true)
-      if (typeof window !== 'undefined') sessionStorage.setItem('signup-prompt-dismissed', 'true')
-    }
-  }, [user, signupPromptShown])
+  const [isHydratingLocation, setIsHydratingLocation] = useState(() =>
+    !!initialLocationParam && !!process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY
+  )
+  const finishLocationHydration = useCallback(() => setIsHydratingLocation(false), [])
 
   // Handle location URL parameter on mount
   useEffect(() => {
-    if (!initialLocationParam) return
+    if (!initialLocationParam || !isHydratingLocation) return
+
+    let cancelled = false
+    let retry: ReturnType<typeof setTimeout> | undefined
 
     // Wait for Google Maps API to be available
     const checkGoogleMaps = () => {
@@ -133,12 +126,14 @@ const Search = () => {
         service.getPlacePredictions(
           { input: initialLocationParam },
           (predictions, status) => {
+            if (cancelled) return
             if (status === google.maps.places.PlacesServiceStatus.OK && predictions && predictions.length > 0) {
               // Get the first prediction and convert it to a Place
               const placesService = new google.maps.places.PlacesService(document.createElement('div'))
               placesService.getDetails(
                 { placeId: predictions[0].place_id },
                 (place, detailStatus) => {
+                  if (cancelled) return
                   if (detailStatus === google.maps.places.PlacesServiceStatus.OK && place && place.geometry?.location) {
                     const location = {
                       lat: place.geometry.location.lat(),
@@ -159,28 +154,31 @@ const Search = () => {
                     if (bounds) {
                       setMapBounds(bounds)
                     }
-                    setIsLoadingSavedSearch(false)
                   }
+                  finishLocationHydration()
                 }
               )
+            } else {
+              finishLocationHydration()
             }
           }
         )
       } else {
         // Retry after a short delay
-        setTimeout(checkGoogleMaps, 100)
+        retry = setTimeout(checkGoogleMaps, 100)
       }
     }
 
     checkGoogleMaps()
-  }, [initialLocationParam])
+    return () => {
+      cancelled = true
+      clearTimeout(retry)
+    }
+  }, [initialLocationParam, isHydratingLocation, finishLocationHydration])
 
   // Memoize filters to prevent infinite loop
+  const activeFavorites = viewingFavorites ? favorites : null
   const searchFilters = useMemo(() => {
-    // Don't run search while loading saved search from URL
-    if (isLoadingSavedSearch) {
-      return undefined
-    }
     return {
       searchQuery: viewingFavorites ? undefined : searchQuery,
       mapBounds: viewingFavorites ? null : mapBounds,
@@ -193,12 +191,15 @@ const Search = () => {
       newConstructionOnly: viewingFavorites ? undefined : newConstructionOnly,
       statuses: viewingFavorites ? undefined : selectedStatuses,
       mlsNumber: viewingFavorites ? undefined : mlsNumber,
-      listingIds: viewingFavorites ? Array.from(favorites) : undefined
+      listingIds: activeFavorites ? Array.from(activeFavorites) : undefined
     }
-  }, [searchQuery, mapBounds, minPrice, maxPrice, minBeds, minBaths, selectedPropertyTypes, includeLand, newConstructionOnly, selectedStatuses, mlsNumber, viewingFavorites, favorites, isLoadingSavedSearch])
+  }, [searchQuery, mapBounds, minPrice, maxPrice, minBeds, minBaths, selectedPropertyTypes, includeLand, newConstructionOnly, selectedStatuses, mlsNumber, viewingFavorites, activeFavorites])
 
   // Pass filters to the hook
-  const { listings, loading, total } = useMapDisplay(searchFilters)
+  const { listings, loading, total } = useMapDisplay(searchFilters, undefined, {
+    skip: isLoading || isHydratingLocation,
+    canFetch: searchGate.canFetch,
+  })
   const priceDropdownRef = useRef<HTMLDivElement>(null)
 
   // Set shouldFitFavorites after viewingFavorites changes and listings update
@@ -337,8 +338,7 @@ const Search = () => {
       setMapBounds(pendingMapBounds)
       setShowSearchAreaButton(false)
     }
-    trackInteraction()
-  }, [pendingMapBounds, trackInteraction])
+  }, [pendingMapBounds])
 
   const handleSelectSearch = useCallback((search: SavedSearch) => {
     // Clear viewing favorites mode
@@ -393,28 +393,20 @@ const Search = () => {
 
   // Handle saved search URL parameter on mount
   useEffect(() => {
-    if (!initialSavedSearchParam) {
-      if (!initialLocationParam) {
-        setIsLoadingSavedSearch(false)
-      }
-      return
-    }
-
-    if (hasLoadedSavedSearch || savedSearches.length === 0) return
+    if (!initialSavedSearchParam || hasLoadedSavedSearch || savedSearches.length === 0) return
 
     // Find the saved search by ID
     const savedSearch = savedSearches.find(s => s.id === initialSavedSearchParam)
     if (savedSearch) {
       handleSelectSearch(savedSearch)
       setHasLoadedSavedSearch(true)
-      setIsLoadingSavedSearch(false)
     }
   }, [initialSavedSearchParam, savedSearches, hasLoadedSavedSearch, handleSelectSearch])
 
   return (
     <div className='w-full h-full flex-col'>
       <SearchNav />
-      <APIProvider apiKey={process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || ''}>
+      <APIProvider apiKey={process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || ''} onError={finishLocationHydration}>
         <div className='pb-10 pt-12 flex flex-col w-[100vw] items-center'>
 
           {/* Auth section */}
@@ -475,14 +467,13 @@ const Search = () => {
                   setMapBounds(null)
                 }
                 setShowSearchAreaButton(false)
-                trackInteraction()
               }}
             />
             <div className='flex gap-2 flex-wrap md:flex-nowrap items-center'>
               {/* Price Filter Dropdown */}
               <div className='relative' ref={priceDropdownRef}>
                 <button
-                  onClick={() => { setPriceDropdownOpen(!priceDropdownOpen); if (!priceDropdownOpen) trackInteraction() }}
+                  onClick={() => setPriceDropdownOpen(!priceDropdownOpen)}
                   className='cursor-pointer px-4 py-2 border border-gray-300 rounded-md hover:opacity-70 bg-primary text-slate-50 transition font-semibold whitespace-nowrap'
                 >
                   Price
@@ -520,7 +511,7 @@ const Search = () => {
               {/* Beds Filter Dropdown */}
               <div className='relative' ref={bedsDropdownRef}>
                 <button
-                  onClick={() => { setBedsDropdownOpen(!bedsDropdownOpen); if (!bedsDropdownOpen) trackInteraction() }}
+                  onClick={() => setBedsDropdownOpen(!bedsDropdownOpen)}
                   className='cursor-pointer px-4 py-2 border border-gray-300 rounded-md hover:opacity-70 bg-primary text-slate-50 transition font-semibold whitespace-nowrap'
                 >
                   Beds
@@ -565,7 +556,7 @@ const Search = () => {
               {/* Baths Filter Dropdown */}
               <div className='relative' ref={bathsDropdownRef}>
                 <button
-                  onClick={() => { setBathsDropdownOpen(!bathsDropdownOpen); if (!bathsDropdownOpen) trackInteraction() }}
+                  onClick={() => setBathsDropdownOpen(!bathsDropdownOpen)}
                   className='cursor-pointer px-4 py-2 border border-gray-300 rounded-md hover:opacity-70 bg-primary text-slate-50 transition font-semibold whitespace-nowrap'
                 >
                   Baths
@@ -609,7 +600,7 @@ const Search = () => {
               {/* Property Types Filter Dropdown */}
               <div className='relative' ref={propertyTypesDropdownRef}>
                 <button
-                  onClick={() => { setPropertyTypesDropdownOpen(!propertyTypesDropdownOpen); if (!propertyTypesDropdownOpen) trackInteraction() }}
+                  onClick={() => setPropertyTypesDropdownOpen(!propertyTypesDropdownOpen)}
                   className='cursor-pointer px-4 py-2 border border-gray-300 rounded-md hover:opacity-70 bg-primary text-slate-50 transition font-semibold whitespace-nowrap'
                 >
                   <span className='hidden sm:inline'>Property Types</span>
@@ -818,7 +809,7 @@ const Search = () => {
             ) : listings.length === 0 ? (
               <p>No results found</p>
             ) : (<>
-              {listings.map((listing) => <ListingTile key={listing.ListingKey} listing={listing} onInteraction={trackInteraction} /> )}
+              {listings.map((listing) => <ListingTile key={listing.ListingKey} listing={listing} /> )}
             </>)}
             </div>
           </div>
@@ -826,11 +817,20 @@ const Search = () => {
         </div>
       </APIProvider>
 
-      <AuthModal isOpen={authModalOpen} onClose={() => setAuthModalOpen(false)} initialSignUp={signupPromptShown} />
       <SavedSearchesModal
         isOpen={savedSearchesModalOpen}
         onClose={() => setSavedSearchesModalOpen(false)}
         onSelectSearch={handleSelectSearch}
+      />
+      <AuthModal
+        key={searchGate.locked ? 'locked' : 'dismissible'}
+        isOpen={!isLoading && !user && (authModalOpen || searchGate.promptOpen || searchGate.locked)}
+        initialSignUp={searchGate.promptOpen || searchGate.locked}
+        dismissible={!searchGate.locked}
+        onClose={() => {
+          setAuthModalOpen(false)
+          searchGate.dismissPrompt()
+        }}
       />
     </div>
   )
