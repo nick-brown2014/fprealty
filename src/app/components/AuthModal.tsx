@@ -231,6 +231,14 @@ const AuthModal = ({ isOpen, onClose, initialEmail, initialEmailOptIn, initialSi
           </button>
         )}
 
+        {!dismissible && (
+          <div className='mb-4 p-3 bg-amber-50 border border-amber-200 rounded-md'>
+            <p className='text-sm text-amber-900'>
+              You&apos;ve reached the free search limit. Sign up to continue searching, or sign in if you already have an account.
+            </p>
+          </div>
+        )}
+
         <h2 className='text-2xl font-bold text-gray-900 mb-6'>
           {isSignUp ? 'Sign up' : 'Sign in'}
         </h2>
