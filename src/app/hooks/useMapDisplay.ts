@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { apiGet } from "../server/api"
 
 // Bridge API field selection string (no longer needed - Prisma returns selected fields from API route)
@@ -187,14 +187,19 @@ const getStreetAddress = (listing: Listing): string => {
   return listing.UnparsedAddress || `${listing.City}, ${listing.StateOrProvince || 'CO'}`
 }
 
-const useMapDisplay = (searchFilters?: SearchFilters, userId?: string) => {
+type ListingsFetchOptions = {
+  skip?: boolean
+  canFetch?: (isInitial: boolean) => boolean
+}
+
+const useMapDisplay = (searchFilters?: SearchFilters, userId?: string, { skip, canFetch }: ListingsFetchOptions = {}) => {
   const [loading, setLoading] = useState<boolean>(false)
   const [listings, setListings] = useState<Listing[]>([])
   const [total, setTotal] = useState<number | null>(null)
-  const [filters, setFilters] = useState<Filters>(defaultFilters)
+  const [allowedFilters, setAllowedFilters] = useState<Filters | null>(null)
   const [saveSearchState, setSaveSearchState] = useState<'idle' | 'saving' | 'saved'>('idle')
 
-  useEffect(() => {
+  const filters = useMemo<Filters>(() => {
     // Build filters from search filters
     const newFilters: Filters = {
       ...defaultFilters
@@ -202,24 +207,20 @@ const useMapDisplay = (searchFilters?: SearchFilters, userId?: string) => {
 
     // If listing IDs are provided, ignore all other filters and fetch only those listings
     if (searchFilters?.listingIds && searchFilters.listingIds.length > 0) {
-      const favoritesFilters: Filters = {
+      return {
         limit: 100,
         offset: 0,
         'ListingKey.in': searchFilters.listingIds.join(',')
       }
-      setFilters(favoritesFilters)
-      return
     }
 
     // If MLS Number is provided, search by ListingId only
     if (searchFilters?.mlsNumber?.trim()) {
-      const mlsFilters: Filters = {
+      return {
         limit: 100,
         offset: 0,
         'ListingId': searchFilters.mlsNumber.trim()
       }
-      setFilters(mlsFilters)
-      return
     }
 
     // Use map bounds if available, otherwise use search query
@@ -428,16 +429,25 @@ const useMapDisplay = (searchFilters?: SearchFilters, userId?: string) => {
       newFilters['HighSchoolDistrict'] = searchFilters.schoolDistrict.trim()
     }
 
-    setFilters(newFilters)
+    return newFilters
   }, [searchFilters])
 
   useEffect(() => {
+    if (skip || filters === allowedFilters) return
+    if (!canFetch || canFetch(allowedFilters === null)) {
+      setAllowedFilters(filters)
+    }
+  }, [filters, skip, canFetch, allowedFilters])
+
+  useEffect(() => {
+    if (!allowedFilters) return
+
     let active = true
     setLoading(true)
 
     const fetchListings = async () => {
       try {
-        const response = await apiGet<ListingsResponse>('/listings', filters as Record<string, string | number | boolean>)
+        const response = await apiGet<ListingsResponse>('/listings', allowedFilters as Record<string, string | number | boolean>)
         if (!active) return
 
         setListings(response.bundle.map(listing => ({
@@ -457,7 +467,7 @@ const useMapDisplay = (searchFilters?: SearchFilters, userId?: string) => {
 
     fetchListings()
     return () => { active = false }
-  }, [filters])
+  }, [allowedFilters])
 
   const saveSearch = async () => {
     if (!userId || saveSearchState !== 'idle') return
@@ -551,7 +561,6 @@ const useMapDisplay = (searchFilters?: SearchFilters, userId?: string) => {
     listings,
     total,
     filters,
-    setFilters,
     saveSearch,
     saveSearchState
   }

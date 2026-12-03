@@ -9,10 +9,11 @@ interface AuthModalProps {
   initialEmail?: string
   initialEmailOptIn?: boolean
   initialSignUp?: boolean
+  dismissible?: boolean
 
 }
 
-const AuthModal = ({ isOpen, onClose, initialEmail, initialEmailOptIn, initialSignUp }: AuthModalProps) => {
+const AuthModal = ({ isOpen, onClose, initialEmail, initialEmailOptIn, initialSignUp, dismissible = true }: AuthModalProps) => {
   const [isSignUp, setIsSignUp] = useState(initialSignUp || initialEmailOptIn || false)
   const [email, setEmail] = useState(initialEmail || '')
   const [password, setPassword] = useState('')
@@ -212,21 +213,23 @@ const AuthModal = ({ isOpen, onClose, initialEmail, initialEmailOptIn, initialSi
   return (
     <div
       className='fixed inset-0 z-50 bg-black/30 backdrop-blur-sm flex items-center justify-center'
-      onClick={onClose}
+      onClick={dismissible ? onClose : undefined}
     >
       <div
         className='max-w-[600px] max-h-[80vh] w-[90vw] rounded-2xl bg-white shadow-xl p-8 relative overflow-y-auto'
         onClick={(e) => e.stopPropagation()}
       >
-        <button
-          onClick={onClose}
-          className='absolute top-4 right-4 text-gray-600 hover:text-gray-900 transition-colors cursor-pointer'
-          aria-label='Close modal'
-        >
-          <svg className='w-6 h-6' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-            <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M6 18L18 6M6 6l12 12' />
-          </svg>
-        </button>
+        {dismissible && (
+          <button
+            onClick={onClose}
+            className='absolute top-4 right-4 text-gray-600 hover:text-gray-900 transition-colors cursor-pointer'
+            aria-label='Close modal'
+          >
+            <svg className='w-6 h-6' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
+              <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M6 18L18 6M6 6l12 12' />
+            </svg>
+          </button>
+        )}
 
         <h2 className='text-2xl font-bold text-gray-900 mb-6'>
           {isSignUp ? 'Sign up' : 'Sign in'}
@@ -417,7 +420,7 @@ const AuthModal = ({ isOpen, onClose, initialEmail, initialEmailOptIn, initialSi
             <a
               href='/forgot-password'
               className='text-sm text-primary hover:underline cursor-pointer'
-              onClick={onClose}
+              onClick={dismissible ? onClose : undefined}
             >
               Forgot your password?
             </a>

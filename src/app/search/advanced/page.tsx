@@ -7,6 +7,7 @@ import SavedSearchesModal from "../../components/SavedSearchesModal"
 import { useAuth } from '@/contexts/AuthContext'
 import { APIProvider, Map, useMap } from '@vis.gl/react-google-maps'
 import useMapDisplay, { Listing, SearchFilters } from '../../hooks/useMapDisplay'
+import useSearchGate from '../../hooks/useSearchGate'
 import ListingMarker from '../../components/map/ListingMarker'
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import ListingTile from "../../components/map/ListingTile"
@@ -65,7 +66,8 @@ const SavedSearchBoundsHandler = ({ bounds, onBoundsApplied }: { bounds: google.
 
 const AdvancedSearch = () => {
   const router = useRouter()
-  const { user, signOut, saveSearch, saveSearchState, favorites, savedSearches } = useAuth()
+  const { user, isLoading, signOut, saveSearch, saveSearchState, favorites, savedSearches } = useAuth()
+  const searchGate = useSearchGate(!!user)
   const [searchQuery, setSearchQuery] = useState('')
   const [mapBounds, setMapBounds] = useState<google.maps.LatLngBounds | null>(null)
   const [pendingMapBounds, setPendingMapBounds] = useState<google.maps.LatLngBounds | null>(null)
@@ -288,6 +290,7 @@ const AdvancedSearch = () => {
   }, [maxTaxAmountInput])
 
   // Memoize filters to prevent infinite loop
+  const activeFavorites = viewingFavorites ? favorites : null
   const searchFilters = useMemo<SearchFilters | undefined>(() => {
     return {
       searchQuery: viewingFavorites ? undefined : searchQuery,
@@ -301,7 +304,7 @@ const AdvancedSearch = () => {
       newConstructionOnly: viewingFavorites ? undefined : newConstructionOnly,
       statuses: viewingFavorites ? undefined : selectedStatuses,
       mlsNumber: viewingFavorites ? undefined : mlsNumber,
-      listingIds: viewingFavorites ? Array.from(favorites) : undefined,
+      listingIds: activeFavorites ? Array.from(activeFavorites) : undefined,
       minSqft: viewingFavorites ? undefined : minSqft,
       maxSqft: viewingFavorites ? undefined : maxSqft,
       minLotSize: viewingFavorites ? undefined : minLotSize,
@@ -339,10 +342,13 @@ const AdvancedSearch = () => {
       patioFeatures: viewingFavorites ? undefined : selectedPatioFeatures.length > 0 ? selectedPatioFeatures : undefined,
       schoolDistrict: viewingFavorites ? undefined : schoolDistrict || undefined
     }
-  }, [searchQuery, mapBounds, minPrice, maxPrice, minBeds, minBaths, selectedPropertyTypes, includeLand, newConstructionOnly, selectedStatuses, mlsNumber, viewingFavorites, favorites, minSqft, maxSqft, minLotSize, maxLotSize, minYearBuilt, maxYearBuilt, minStories, maxStories, minGarageSpaces, hasPool, hasAC, hasBasement, isWaterfront, hasFireplace, isSeniorCommunity, maxHoaFee, hasSpa, isHorseProperty, hasGarage, hasAttachedGarage, hasHeating, minDaysOnMarket, maxDaysOnMarket, minTaxAmount, maxTaxAmount, minCoveredSpaces, hasVirtualTour, isGreenEnergy, selectedView, selectedFlooring, selectedAppliances, selectedHeatingType, selectedArchitecturalStyle, selectedFencing, selectedPatioFeatures, schoolDistrict])
+  }, [searchQuery, mapBounds, minPrice, maxPrice, minBeds, minBaths, selectedPropertyTypes, includeLand, newConstructionOnly, selectedStatuses, mlsNumber, viewingFavorites, activeFavorites, minSqft, maxSqft, minLotSize, maxLotSize, minYearBuilt, maxYearBuilt, minStories, maxStories, minGarageSpaces, hasPool, hasAC, hasBasement, isWaterfront, hasFireplace, isSeniorCommunity, maxHoaFee, hasSpa, isHorseProperty, hasGarage, hasAttachedGarage, hasHeating, minDaysOnMarket, maxDaysOnMarket, minTaxAmount, maxTaxAmount, minCoveredSpaces, hasVirtualTour, isGreenEnergy, selectedView, selectedFlooring, selectedAppliances, selectedHeatingType, selectedArchitecturalStyle, selectedFencing, selectedPatioFeatures, schoolDistrict])
 
   // Pass filters to the hook
-  const { listings, loading, total } = useMapDisplay(searchFilters)
+  const { listings, loading, total } = useMapDisplay(searchFilters, undefined, {
+    skip: isLoading,
+    canFetch: searchGate.canFetch,
+  })
 
   // Set shouldFitFavorites after viewingFavorites changes and listings update
   useEffect(() => {
@@ -1329,11 +1335,20 @@ const AdvancedSearch = () => {
         </div>
       </APIProvider>
 
-      <AuthModal isOpen={authModalOpen} onClose={() => setAuthModalOpen(false)} />
       <SavedSearchesModal
         isOpen={savedSearchesModalOpen}
         onClose={() => setSavedSearchesModalOpen(false)}
         onSelectSearch={handleSelectSearch}
+      />
+      <AuthModal
+        key={searchGate.locked ? 'locked' : 'dismissible'}
+        isOpen={!isLoading && !user && (authModalOpen || searchGate.promptOpen || searchGate.locked)}
+        initialSignUp={searchGate.promptOpen || searchGate.locked}
+        dismissible={!searchGate.locked}
+        onClose={() => {
+          setAuthModalOpen(false)
+          searchGate.dismissPrompt()
+        }}
       />
     </div>
   )
