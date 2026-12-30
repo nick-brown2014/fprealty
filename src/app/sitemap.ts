@@ -1,5 +1,10 @@
 import { MetadataRoute } from 'next'
-import { guideOrigin, sellerLandingPath } from '@/lib/guide-seo'
+import { blogHref, postHref } from '@/lib/blog-seo'
+import { sellerLandingPath } from '@/lib/guide-seo'
+import { prisma } from '@/lib/prisma'
+import { siteUrl } from '@/lib/site-seo'
+
+export const dynamic = 'force-dynamic'
 
 const guidePaths = [
   sellerLandingPath,
@@ -10,62 +15,71 @@ const guidePaths = [
   '/fort-collins-home-values',
 ]
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = process.env.NEXTAUTH_URL || 'https://nocorealtor.com'
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const blogEntries: MetadataRoute.Sitemap = []
+  try {
+    const posts = await prisma.blogPost.findMany({
+      where: { publishedAt: { lte: new Date() } },
+      select: { slug: true, updatedAt: true, categories: true },
+    })
+    const categories = new Set<string>()
+    for (const post of posts) {
+      blogEntries.push({ url: siteUrl(postHref(post.slug)), lastModified: post.updatedAt })
+      for (const category of post.categories) categories.add(category)
+    }
+    for (const category of categories) {
+      blogEntries.push({ url: siteUrl(blogHref(1, category)) })
+    }
+  } catch {
+    console.warn('Could not load blog URLs for the sitemap')
+  }
 
   return [
     {
-      url: baseUrl,
-      lastModified: new Date(),
+      url: siteUrl('/'),
       changeFrequency: 'daily',
       priority: 1,
     },
     {
-      url: `${baseUrl}/search`,
-      lastModified: new Date(),
+      url: siteUrl('/search'),
       changeFrequency: 'daily',
       priority: 0.9,
     },
     {
-      url: `${baseUrl}/buying`,
-      lastModified: new Date(),
+      url: siteUrl('/buying'),
       changeFrequency: 'monthly',
       priority: 0.8,
     },
     ...guidePaths.map((path) => ({
-      url: `${guideOrigin}${path}`,
+      url: siteUrl(path),
       changeFrequency: 'monthly' as const,
       priority: 0.8,
     })),
     {
-      url: `${baseUrl}/home-valuation`,
-      lastModified: new Date(),
+      url: siteUrl('/home-valuation'),
       changeFrequency: 'monthly',
       priority: 0.8,
     },
     {
-      url: `${baseUrl}/blog`,
-      lastModified: new Date(),
+      url: siteUrl('/blog'),
       changeFrequency: 'weekly',
       priority: 0.7,
     },
     {
-      url: `${baseUrl}/about`,
-      lastModified: new Date(),
+      url: siteUrl('/about'),
       changeFrequency: 'monthly',
       priority: 0.7,
     },
     {
-      url: `${baseUrl}/privacy-policy`,
-      lastModified: new Date(),
+      url: siteUrl('/privacy-policy'),
       changeFrequency: 'yearly',
       priority: 0.3,
     },
     {
-      url: `${baseUrl}/terms-and-conditions`,
-      lastModified: new Date(),
+      url: siteUrl('/terms-and-conditions'),
       changeFrequency: 'yearly',
       priority: 0.3,
     },
+    ...blogEntries,
   ]
 }

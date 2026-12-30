@@ -4,10 +4,11 @@ import { guideMetadata, type GuideSeo } from '@/lib/guide-seo'
 import styles from '@/app/components/real-estate-guide.module.css'
 
 const seo: GuideSeo = {
-  title: "Sell My House in Fort Collins, CO (2027 Seller Guide) | Porter Real Estate",
+  title: "How to Sell Your House in Fort Collins (2027) | Porter Real Estate",
   description: "Selling your house in Fort Collins in 2027? Current market conditions, how to price it, what to fix, Colorado seller costs and disclosures, and the step-by-step selling timeline from local Realtor Fred Porter.",
   ogTitle: "Sell Your House in Fort Collins: The 2027 Seller Guide",
   ogDescription: "Pricing, preparation, costs and timeline for selling a Fort Collins home in today's market, from a Realtor with 15 years of experience who has lived in Fort Collins for 30.",
+  keywords: ["Sell my house Fort Collins"],
   image: "/selling-header.jpg",
   breadcrumbs: [
     { label: "Home", path: "/" },
@@ -50,7 +51,7 @@ export default function SellMyHouseFortCollinsPage() {
     <RealEstateGuide seo={seo}>
       <GuideHero
         seo={seo}
-        title={"Sell Your House in Fort Collins"}
+        title={"Selling Your House in Fort Collins"}
         label={"2027 Seller Guide"}
         intro={"How to price it, what to fix (and what to leave alone), what it costs to sell in Colorado, and how long it really takes in today's market, from a Realtor who has sold Northern Colorado homes for 15 years and lived in Fort Collins for 30."}
       >

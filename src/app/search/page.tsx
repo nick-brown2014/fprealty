@@ -409,8 +409,11 @@ const Search = () => {
       <APIProvider apiKey={process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || ''} onError={finishLocationHydration}>
         <div className='pb-10 pt-12 flex flex-col w-[100vw] items-center'>
 
+          <h1 className='w-[90vw] max-w-[1200px] mt-8 font-serif text-3xl font-bold'>
+            Homes for Sale in Fort Collins &amp; Northern Colorado
+          </h1>
           {/* Auth section */}
-          <div className='w-[90vw] max-w-[1200px] mt-8 flex justify-between items-center'>
+          <div className='w-[90vw] max-w-[1200px] mt-4 flex justify-between items-center'>
             <Link href="/search/advanced" className='text-primary hover:underline font-semibold text-sm'>
               Advanced Search
             </Link>

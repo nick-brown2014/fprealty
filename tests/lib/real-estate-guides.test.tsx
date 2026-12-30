@@ -8,6 +8,7 @@ import { guideMetadata, type GuideSeo } from '@/lib/guide-seo'
 
 vi.mock('@/app/components/Nav', () => ({ default: () => null }))
 vi.mock('@/app/components/Footer', () => ({ default: () => null }))
+vi.mock('@/lib/prisma', () => ({ prisma: { blogPost: { findMany: async () => [] } } }))
 
 const example: GuideSeo = {
   title: 'Fort Collins Guide | Porter Real Estate',
@@ -53,13 +54,13 @@ describe('real estate guide routes', () => {
     '/moving-to-fort-collins',
     '/relocating-to-northern-colorado',
     '/sell-my-house-fort-collins',
-  ])('lists %s under its canonical domain', (path) => {
-    expect(sitemap().map(({ url }) => url)).toContain('https://www.nocorealtor.com' + path)
+  ])('lists %s under its canonical domain', async (path) => {
+    expect((await sitemap()).map(({ url }) => url)).toContain('https://www.nocorealtor.com' + path)
   })
 
-  it('uses one canonical for the seller landing page and retains the valuation wizard', () => {
+  it('uses one canonical for the seller landing page and retains the valuation wizard', async () => {
     const canonical = 'https://www.nocorealtor.com/sell-your-northern-colorado-home'
-    const urls = sitemap().map(({ url }) => url)
+    const urls = (await sitemap()).map(({ url }) => url)
     expect(northernColoradoSellers.alternates?.canonical).toBe(canonical)
     expect(selling.alternates?.canonical).toBe(canonical)
     expect(urls).toContain(canonical)

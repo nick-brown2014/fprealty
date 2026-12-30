@@ -4,10 +4,11 @@ import { guideMetadata, type GuideSeo } from '@/lib/guide-seo'
 import styles from '@/app/components/real-estate-guide.module.css'
 
 const seo: GuideSeo = {
-  title: "Fort Collins Home Values (2027): Prices, Trends & Forecast | Porter Real Estate",
+  title: "Fort Collins Home Values: 2027 Prices & Trends | Porter Real Estate",
   description: "Fort Collins home values in 2027: median prices, how values have changed since 2019, condo vs. single-family trends, what drives value in Fort Collins and how the Larimer County Assessor's value differs from market value.",
   ogTitle: "Fort Collins Home Values: 2027 Prices and Trends",
   ogDescription: "Where Fort Collins home prices stand heading into 2027, how they got here, and what makes one home worth more than another.",
+  keywords: ["Fort Collins home value"],
   image: "/fort-collins.jpg",
   breadcrumbs: [
     { label: "Home", path: "/" },
@@ -50,7 +51,7 @@ export default function FortCollinsHomeValuesPage() {
     <RealEstateGuide seo={seo}>
       <GuideHero
         seo={seo}
-        title={"Fort Collins Home Values"}
+        title={"Fort Collins Home Values in 2027"}
         label={"2027 Market Data"}
         intro={"Where Fort Collins home prices stand today, how far they've come since 2019, which homes are gaining or losing ground, and what really sets the value of your home."}
       >

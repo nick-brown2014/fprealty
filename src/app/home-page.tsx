@@ -95,7 +95,7 @@ export default function HomePage({ webinars, youtubeVideoIds }: { webinars: Webi
             Porter Real Estate
           </h1>
           <p className='text-white text-xl md:text-2xl mb-12 tracking-wide'>
-            Your ultimate resource to living in Northern Colorado
+            Porter Real Estate helps you buy and sell across Northern Colorado.
           </p>
 
           {/* Search Button */}
