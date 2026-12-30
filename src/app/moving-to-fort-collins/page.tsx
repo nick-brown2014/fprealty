@@ -3,10 +3,11 @@ import { guideMetadata, type GuideSeo } from '@/lib/guide-seo'
 import styles from '@/app/components/real-estate-guide.module.css'
 
 const seo: GuideSeo = {
-  title: "Moving to Fort Collins, CO (2027 Relocation Guide) | Porter Real Estate",
+  title: "Moving to Fort Collins, CO: 2027 Relocation Guide | Porter Real Estate",
   description: "Thinking about moving to Fort Collins, Colorado? Neighborhoods, current home prices, cost of living, schools, commute and climate, plus a step-by-step relocation plan from local Realtor Fred Porter (15 years selling Northern Colorado real estate).",
   ogTitle: "Moving to Fort Collins, CO: The 2027 Relocation Guide",
   ogDescription: "Neighborhoods, home prices, schools, commute and climate, from a Fort Collins Realtor with 15 years of experience who has lived here for 30.",
+  keywords: ["moving to Fort Collins"],
   image: "/fort-collins.jpg",
   breadcrumbs: [
     { label: "Home", path: "/" },

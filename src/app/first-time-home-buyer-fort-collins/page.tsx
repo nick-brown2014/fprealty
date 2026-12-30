@@ -4,10 +4,11 @@ import { guideMetadata, type GuideSeo } from '@/lib/guide-seo'
 import styles from '@/app/components/real-estate-guide.module.css'
 
 const seo: GuideSeo = {
-  title: "First-Time Home Buyer in Fort Collins, CO (2027 Guide) | Porter Real Estate",
+  title: "Fort Collins First-Time Home Buyer Guide (2027) | Porter Real Estate",
   description: "Buying your first home in Fort Collins in 2027? Current prices, how much you need for a down payment, CHFA down payment assistance up to $25,000, loan options and a step-by-step plan from local Realtor Fred Porter.",
   ogTitle: "First-Time Home Buyer Guide: Fort Collins, CO (2027)",
   ogDescription: "Down payment help, loan options, what you can afford and the step-by-step path to your first Fort Collins home.",
+  keywords: ["first-time home buyer Fort Collins"],
   image: "/fort-collins.jpg",
   breadcrumbs: [
     { label: "Home", path: "/" },

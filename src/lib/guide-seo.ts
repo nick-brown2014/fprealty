@@ -1,12 +1,13 @@
 import type { Metadata } from 'next'
+import { siteName, siteOrigin, siteUrl } from '@/lib/site-seo'
 
-export const guideOrigin = 'https://www.nocorealtor.com'
 export const sellerLandingPath = '/sell-your-northern-colorado-home'
-export const sellerLandingCanonical = guideOrigin + sellerLandingPath
+export const sellerLandingCanonical = siteUrl(sellerLandingPath)
 
 export type GuideSeo = {
   title: string
   description: string
+  keywords?: string[]
   ogTitle: string
   ogDescription: string
   image: string
@@ -16,12 +17,13 @@ export type GuideSeo = {
 }
 
 export function guideMetadata(seo: GuideSeo): Metadata {
-  const url = guideOrigin + seo.breadcrumbs[2].path
-  const image = guideOrigin + seo.image
+  const url = siteUrl(seo.breadcrumbs[2].path)
+  const image = siteUrl(seo.image)
 
   return {
     title: seo.title,
     description: seo.description,
+    keywords: seo.keywords,
     authors: [{ name: 'Fred Porter, Porter Real Estate' }],
     alternates: { canonical: url },
     openGraph: {
@@ -29,7 +31,7 @@ export function guideMetadata(seo: GuideSeo): Metadata {
       title: seo.ogTitle,
       description: seo.ogDescription,
       url,
-      siteName: 'Porter Real Estate',
+      siteName,
       locale: 'en_US',
       images: [image],
     },
@@ -54,9 +56,9 @@ export function guideSchema(seo: GuideSeo) {
     '@graph': [
       {
         '@type': 'RealEstateAgent',
-        '@id': guideOrigin + '/#agent',
+        '@id': siteUrl('/#agent'),
         name: 'Porter Real Estate – Fred Porter',
-        url: guideOrigin,
+        url: siteOrigin,
         telephone: '+1-970-510-8414',
         email: 'info@nocorealtor.com',
         address: {
@@ -77,7 +79,7 @@ export function guideSchema(seo: GuideSeo) {
           '@type': 'ListItem',
           position: index + 1,
           name: label,
-          item: guideOrigin + path,
+          item: siteUrl(path),
         })),
       },
       {

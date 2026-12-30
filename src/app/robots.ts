@@ -1,8 +1,7 @@
 import { MetadataRoute } from 'next'
+import { siteUrl } from '@/lib/site-seo'
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = process.env.NEXTAUTH_URL || 'https://nocorealtor.com'
-
   return {
     rules: [
       {
@@ -11,6 +10,6 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ['/api/', '/admin/', '/settings/'],
       },
     ],
-    sitemap: `${baseUrl}/sitemap.xml`,
+    sitemap: siteUrl('/sitemap.xml'),
   }
 }

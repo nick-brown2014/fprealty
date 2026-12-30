@@ -3,23 +3,9 @@ import { notFound } from 'next/navigation'
 import Nav from '@/app/components/Nav'
 import Footer from '@/app/components/Footer'
 import { prisma } from '@/lib/prisma'
+import { blogHref, categoryName, postHref } from '@/lib/blog-seo'
 
 const PAGE_SIZE = 10
-
-export function categoryName(slug: string) {
-  return slug
-    .split('-')
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ')
-}
-
-export function categoryHref(slug: string, page = 1) {
-  return page > 1 ? `/blog/category/${slug}/page/${page}` : `/blog/category/${slug}`
-}
-
-function blogHref(page: number) {
-  return page > 1 ? `/blog/page/${page}` : '/blog'
-}
 
 export default async function BlogIndex({
   page,
@@ -47,8 +33,7 @@ export default async function BlogIndex({
     for (const slug of post.categories) counts.set(slug, (counts.get(slug) ?? 0) + 1)
   }
   const categories = [...counts.entries()].sort((a, b) => b[1] - a[1])
-  const href = (nextPage: number) =>
-    category ? categoryHref(category, nextPage) : blogHref(nextPage)
+  const href = (nextPage: number) => blogHref(nextPage, category)
 
   return (
     <div className='w-full font-body bg-[#F8F6F2] text-black min-h-screen'>
@@ -77,7 +62,7 @@ export default async function BlogIndex({
                 {categories.map(([slug, count]) => (
                   <li key={slug}>
                     <Link
-                      href={categoryHref(slug)}
+                      href={blogHref(1, slug)}
                       className={`block px-3 py-2 rounded text-sm transition hover:text-primary ${
                         slug === category ? 'text-primary font-semibold bg-primary/5' : 'text-gray-700'
                       }`}
@@ -144,7 +129,7 @@ export default async function BlogIndex({
                   className='bg-white rounded-lg shadow-md p-6 lg:p-8 hover:shadow-lg transition'
                   key={post.slug}
                 >
-                  <Link href={`/blog/${post.slug}`} className='block group'>
+                  <Link href={postHref(post.slug)} className='block group'>
                     <time className='text-sm text-gray-500'>
                       {new Intl.DateTimeFormat('en-US', {
                         month: 'short',
@@ -162,7 +147,7 @@ export default async function BlogIndex({
                       {post.categories.map((slug) => (
                         <Link
                           className='px-3 py-1 text-xs font-semibold rounded-full bg-primary/10 text-primary hover:bg-primary/20 transition'
-                          href={categoryHref(slug)}
+                          href={blogHref(1, slug)}
                           key={slug}
                         >
                           {categoryName(slug)}
@@ -171,7 +156,7 @@ export default async function BlogIndex({
                     </div>
                     <Link
                       className='text-primary font-semibold text-sm hover:underline'
-                      href={`/blog/${post.slug}`}
+                      href={postHref(post.slug)}
                     >
                       Read article →
                     </Link>

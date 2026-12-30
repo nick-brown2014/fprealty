@@ -1,12 +1,9 @@
 import BlogIndex from './blog-index'
+import { blogIndexMetadata } from '@/lib/blog-seo'
 
 export const dynamic = 'force-dynamic'
 
-export const metadata = {
-  title: 'Blog | Porter Real Estate',
-  description:
-    'Northern Colorado real estate insights: market updates, buying and selling guides, and local expertise from Porter Real Estate.',
-}
+export const metadata = blogIndexMetadata()
 
 export default function BlogPage() {
   return <BlogIndex page={1} />

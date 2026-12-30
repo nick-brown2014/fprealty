@@ -1,4 +1,5 @@
-import BlogIndex, { categoryName } from '../../blog-index'
+import BlogIndex from '../../blog-index'
+import { blogIndexMetadata } from '@/lib/blog-seo'
 
 export const dynamic = 'force-dynamic'
 
@@ -8,7 +9,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>
 }) {
   const { slug } = await params
-  return { title: `${categoryName(slug)} · Porter Real Estate blog` }
+  return blogIndexMetadata(1, slug)
 }
 
 export default async function BlogCategoryPage({

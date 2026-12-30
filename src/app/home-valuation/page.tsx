@@ -1,17 +1,15 @@
-import { Metadata } from 'next'
+import Link from 'next/link'
+import { pageMetadata } from '@/lib/site-seo'
 import Nav from '@/app/components/Nav'
 import Footer from '@/app/components/Footer'
 import HomeValuationForm from '@/app/components/wizards/HomeValuationForm'
 
-export const metadata: Metadata = {
-  title: 'Free Home Valuation | Porter Real Estate',
-  description: 'Find out what your Northern Colorado home is worth with a free, no-obligation valuation prepared personally by local broker Fred Porter.',
-  openGraph: {
-    title: 'Free Home Valuation | Porter Real Estate',
-    description: 'Get a free Northern Colorado home value report from Fort Collins local Fred Porter — no obligation and no generic algorithm.',
-    images: ['https://www.nocorealtor.com/home-header.jpg'],
-  },
-}
+export const metadata = pageMetadata(
+  '/home-valuation',
+  'What Is My Fort Collins Home Worth? | Porter Real Estate',
+  'Request a free, no-obligation valuation of your Fort Collins home. Local broker Fred Porter compares recent sales and considers what makes your property unique.',
+  { keywords: ['What is my home worth Fort Collins'], image: '/home-header.jpg' },
+)
 
 const stats = [
   { num: '$50M+', label: 'In homes sold (2024)' },
@@ -126,6 +124,9 @@ const HomeValuationPage = () => (
                 How It Works
               </a>
             </div>
+            <Link href='/fort-collins-home-values' className='inline-block mt-4 text-sm text-white underline underline-offset-4'>
+              See 2027 Fort Collins home value trends
+            </Link>
           </div>
           <div id='valuation' className='scroll-mt-24'>
             <div className='bg-white p-4 lg:p-5'>

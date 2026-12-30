@@ -1,15 +1,13 @@
-import { Metadata } from "next";
+import { pageMetadata } from "@/lib/site-seo";
 import Nav from "@/app/components/Nav";
 import Footer from "@/app/components/Footer";
 
-export const metadata: Metadata = {
-  title: "About Porter Real Estate | Your Northern Colorado Realtors",
-  description: "Meet the team at Porter Real Estate. Local experts serving Northern Colorado with personalized real estate services, market expertise, and exceptional client care.",
-  openGraph: {
-    title: "About Porter Real Estate | Northern Colorado Realtors",
-    description: "Your trusted real estate partners in Northern Colorado.",
-  },
-};
+export const metadata = pageMetadata(
+  "/about",
+  "Larimer County Real Estate Agents | About Porter Real Estate",
+  "Meet Fred and Isabella Porter, a family real estate team helping buyers and sellers in Larimer County, from Fort Collins neighborhoods to rural and mountain communities.",
+  { keywords: ["Larimer County real estate agent"], image: "/fredshot.jpg" },
+);
 
 const values = [
   {
@@ -72,7 +70,7 @@ const About = () => {
                 Meet the Team
               </div>
               <h1 className='font-serif text-4xl lg:text-[58px] leading-[1.04] text-white font-bold max-w-[640px] mb-7'>
-                More Than Realtors — A <em className='italic text-[#90A4AE]'>Family</em> Helping NoCo Families Move Forward.
+                Your <em className='italic text-[#90A4AE]'>Larimer County</em> Real Estate Team
               </h1>
               <p className='text-base lg:text-[17px] leading-relaxed text-white/70 max-w-[520px] font-light'>
                 We live here. We raised our kids here. And we&#39;ve spent thirty years learning every neighborhood, every market shift, and every reason people fall in love with Northern Colorado.

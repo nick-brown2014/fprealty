@@ -4,6 +4,7 @@ import { CookiesProvider } from 'next-client-cookies/server';
 import { Providers } from './providers';
 import MetaPixel from './components/MetaPixel';
 import Script from "next/script";
+import { siteOrigin } from "@/lib/site-seo";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -36,9 +37,9 @@ const barlowCondensed = Barlow_Condensed({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteOrigin),
   title: "Porter Real Estate | Northern Colorado Real Estate & Homes for Sale",
   description: "Find your dream home in Northern Colorado with Porter Real Estate. Browse homes for sale, get expert advice on buying and selling, and explore the best neighborhoods in the area.",
-  keywords: "Northern Colorado real estate, homes for sale, Colorado real estate agent, buy home Colorado, sell home Colorado",
   openGraph: {
     title: "Porter Real Estate | Northern Colorado Real Estate",
     description: "Your ultimate resource for living in Northern Colorado",
@@ -96,7 +97,7 @@ export default function RootLayout({
                 "name": "Colorado"
               },
               "knowsAbout": ["Real Estate", "Home Buying", "Home Selling", "Property Investment"],
-              "url": "${process.env.NEXTAUTH_URL || 'https://nocoreator.com'}"
+              "url": "${siteOrigin}"
             }
           `}
         </Script>

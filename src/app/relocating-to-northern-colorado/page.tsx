@@ -4,10 +4,11 @@ import { guideMetadata, type GuideSeo } from '@/lib/guide-seo'
 import styles from '@/app/components/real-estate-guide.module.css'
 
 const seo: GuideSeo = {
-  title: "Relocating to Northern Colorado (2027 Guide) | Porter Real Estate",
+  title: "Relocating to Northern Colorado: 2027 Guide | Porter Real Estate",
   description: "Relocating to Northern Colorado? Compare Fort Collins, Loveland, Windsor, Timnath, Wellington, Greeley and mountain towns: current home prices, commutes, jobs, schools and a step-by-step move plan from local Realtor Fred Porter.",
   ogTitle: "Relocating to Northern Colorado: The 2027 Guide",
   ogDescription: "Compare Northern Colorado towns side by side: prices, commutes, lifestyle and schools, from a Realtor who has sold homes here for 15 years and lived in Fort Collins for 30.",
+  keywords: ["relocating to Northern Colorado"],
   image: "/fort-collins.jpg",
   breadcrumbs: [
     { label: "Home", path: "/" },
